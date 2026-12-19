@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Masukkan PIN</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 1rem;
+      font-family: Inter, system-ui, sans-serif;
+      color: #3f2c79;
+      background: radial-gradient(circle at top, rgba(141,86,255,.25), transparent 35%), linear-gradient(180deg,#faf5ff,#fff);
+    }
+    .card {
+      width: min(520px, 100%);
+      padding: 2rem;
+      border-radius: 28px;
+      background: rgba(255,255,255,.94);
+      box-shadow: 0 30px 80px rgba(53,21,104,.22);
+      text-align: center;
+    }
+    h1 { margin: 0 0 1rem; color:#6d4bff; }
+    p { line-height:1.55; }
+    input, button {
+      width: 100%;
+      font: inherit;
+      border-radius: 999px;
+    }
+    input {
+      padding: .9rem 1rem;
+      border: 1px solid rgba(125,77,255,.28);
+      outline: none;
+      background:#fbf5ff;
+    }
+    button {
+      margin-top: .8rem;
+      border: 0;
+      padding: .9rem 1.2rem;
+      color:white;
+      background: linear-gradient(135deg,#6d4bff,#8f72ff);
+      font-weight:700;
+      cursor:pointer;
+    }
+    .error { min-height:24px; margin:.8rem 0 0; color:#d32f2f; }
+    @media (max-width:600px) {
+      .card { padding:1.35rem 1.1rem; }
+      input, button { font-size:16px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <h1>Masukkan PIN</h1>
+    <p>Selamat ulang tahun! Masukkan PIN <strong>ddmmyy</strong>.</p>
+    <input id="pin" type="password" inputmode="numeric" maxlength="6" placeholder="ddmmyy" autocomplete="off">
+    <button id="submit" type="button">Masuk</button>
+    <p id="error" class="error" aria-live="polite"></p>
+  </main>
+
+  <script>
+    if (sessionStorage.getItem('birthdayUnlocked') === '1') {
+      window.location.replace('./index.html');
+    }
+
+    const correctPin = '191206';
+    let attempts = 0;
+    const input = document.getElementById('pin');
+    const error = document.getElementById('error');
+
+    function submitPin() {
+      if (input.value.trim() === correctPin) {
+        sessionStorage.setItem('pinPassed', '1');
+        window.location.replace('./candle.html');
+        return;
+      }
+      attempts++;
+      error.textContent = attempts >= 3 ? 'Terlalu banyak percobaan. Akses diblokir.' : 'PIN salah. Coba lagi.';
+      if (attempts >= 3) {
+        input.disabled = true;
+        document.getElementById('submit').disabled = true;
+      }
+    }
+
+    document.getElementById('submit').addEventListener('click', submitPin);
+    input.addEventListener('keydown', event => {
+      if (event.key === 'Enter') submitPin();
+    });
+    input.focus();
+  </script>
+</body>
+</html>

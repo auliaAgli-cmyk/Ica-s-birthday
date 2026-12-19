@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tiup Lilin</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display:grid;
+      place-items:center;
+      overflow:hidden;
+      background:#000;
+      color:#ddd;
+      font-family:Inter,system-ui,sans-serif;
+      text-align:center;
+    }
+    main { display:grid; place-items:center; gap:18px; }
+    .candle { width:min(160px,42vw); cursor:pointer; }
+    .flame { transform-origin:60px 62px; animation:flicker 900ms infinite; }
+    @keyframes flicker {
+      50% { transform: translateY(-5px) scaleY(.97); opacity:.92; }
+    }
+    .candle.out .flame { opacity:0; animation:none; transition:opacity 520ms ease; }
+    .confetti {
+      position:fixed;
+      width:10px;
+      height:14px;
+      z-index:10;
+      pointer-events:none;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <svg id="candle" class="candle" viewBox="0 0 120 200" role="button" tabindex="0" aria-label="Tiup lilin">
+      <g class="flame">
+        <path d="M60 10 C72 26 72 46 60 62 C48 46 48 26 60 10 Z" fill="#ffd166"/>
+        <path d="M60 20 C68 32 68 46 60 56 C52 46 52 32 60 20 Z" fill="#ff6b6b"/>
+      </g>
+      <rect x="58.5" y="64" width="3" height="8" fill="#555"/>
+      <rect x="36" y="72" rx="6" width="48" height="96" fill="#fff7ee" stroke="#e6d8c6"/>
+    </svg>
+    <div>Klik lilin untuk memadamkan</div>
+  </main>
+
+  <script>
+    if (sessionStorage.getItem('pinPassed') !== '1') {
+      window.location.replace('./pin.html');
+    }
+
+    const candle = document.getElementById('candle');
+    let finished = false;
+
+    function extinguish() {
+      if (finished) return;
+      finished = true;
+      candle.classList.add('out');
+      createConfetti();
+      setTimeout(() => {
+        sessionStorage.setItem('birthdayUnlocked', '1');
+        window.location.replace('./index.html');
+      }, 1500);
+    }
+
+    candle.addEventListener('click', extinguish);
+    candle.addEventListener('keydown', event => {
+      if (event.key === 'Enter' || event.key === ' ') extinguish();
+    });
+
+    function createConfetti() {
+      const colors = ['#FF7A7A','#FFD166','#9AE6B4','#84D2FF','#C7B7FF','#FF9AD1'];
+      for (let i = 0; i < 36; i++) {
+        const node = document.createElement('div');
+        node.className = 'confetti';
+        const size = 8 + Math.random() * 12;
+        node.style.width = size + 'px';
+        node.style.height = (size * 1.2) + 'px';
+        node.style.background = colors[Math.floor(Math.random() * colors.length)];
+        node.style.left = (50 + (Math.random() - .5) * 10) + '%';
+        node.style.top = '30%';
+        document.body.appendChild(node);
+        const tx = (Math.random() - .5) * 480;
+        const ty = 120 + Math.random() * 420;
+        node.animate([
+          { transform:'translate(0,0) rotate(0deg)', opacity:1 },
+          { transform:`translate(${tx}px,${ty}px) rotate(${720 + Math.random()*720}deg)`, opacity:0 }
+        ], { duration:1200+Math.random()*800, easing:'cubic-bezier(.2,.7,.2,1)', fill:'forwards' });
+        setTimeout(() => node.remove(), 2200);
+      }
+    }
+  </script>
+</body>
+</html>

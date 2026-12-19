@@ -1,0 +1,1433 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Selamat Ulang Tahun Bestie</title>
+  <script src="./music.js"></script>
+  <script>
+    if (sessionStorage.getItem('birthdayUnlocked') !== '1') {
+      window.location.replace('./pin.html');
+    }
+  </script>
+  <style>
+    :root {
+      --purple-1: #6d4bff;
+      --purple-2: #8f72ff;
+      --purple-3: #c7b7ff;
+      --purple-4: #f3efff;
+      --text: #2e1e63;
+      --shadow: rgba(109, 75, 255, 0.22);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Inter', system-ui, sans-serif;
+      background: radial-gradient(circle at top, rgba(141, 86, 255, 0.22), transparent 36%),
+                  linear-gradient(180deg, #faf5ff 0%, #fff 100%);
+      color: var(--text);
+      overflow-x: hidden;
+    }
+
+    .page-wrap {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* When PIN panel is open, make main page non-interactive */
+    .page-wrap.disabled {
+      pointer-events: none;
+      user-select: none;
+      filter: blur(1px) saturate(0.95);
+      opacity: 0.98;
+    }
+
+    /* Strong lock: when body has .locked, disable all interactions except the overlay */
+    body.locked * {
+      pointer-events: none !important;
+      user-select: none !important;
+    }
+    body.locked .letter-overlay,
+    body.locked .letter-overlay * {
+      pointer-events: auto !important;
+      user-select: auto !important;
+    }
+    /* allow envelope and its clone to receive clicks while body is locked */
+    body.locked .envelope,
+    body.locked .envelope *,
+    body.locked .envelope-btn,
+    body.locked .envelope-clone,
+    body.locked .envelope-clone * {
+      pointer-events: auto !important;
+      user-select: auto !important;
+    }
+    /* allow dark-screen to receive clicks while body is locked */
+    body.locked #dark-screen,
+    body.locked #dark-screen * {
+      pointer-events: auto !important;
+      user-select: auto !important;
+    }
+
+    /* When body has locked class, hide main page completely */
+    body.locked .page-wrap { display: none !important; }
+
+    .letter-overlay {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(circle at top, rgba(141, 86, 255, 0.24), transparent 25%),
+                  linear-gradient(180deg, rgba(102, 51, 153, 0.85), rgba(79, 38, 145, 0.95));
+      z-index: 9999;
+      padding: 2rem;
+      transition: opacity 0.35s ease;
+    }
+
+    .letter-overlay.hide {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .letter-card {
+      width: min(100%, 520px);
+      border-radius: 32px;
+      padding: 2rem 2.2rem;
+      background: radial-gradient(circle at top left, rgba(255,255,255,0.95), rgba(250,240,255,0.88));
+      box-shadow: 0 32px 90px rgba(53, 21, 104, 0.3);
+      border: 1px solid rgba(125, 77, 255, 0.15);
+      animation: fadeInUp 0.9s ease both;
+    }
+
+    .letter-card.shake {
+      animation: shake 0.35s ease;
+    }
+
+    .letter-head {
+      text-align: center;
+      margin-bottom: 1.4rem;
+    }
+
+    .letter-head span {
+      display: inline-flex;
+      margin-bottom: 0.75rem;
+      color: var(--purple-2);
+      font-weight: 700;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      font-size: 0.8rem;
+    }
+
+    .letter-head h2 {
+      margin: 0;
+      font-size: 2rem;
+      color: var(--purple-1);
+      line-height: 1.1;
+    }
+
+    .letter-body {
+      color: #3f2c79;
+      line-height: 1.75;
+      margin-bottom: 1.8rem;
+      font-size: 1rem;
+    }
+
+    .pin-panel {
+      display: none;
+      gap: 0.85rem;
+    }
+
+    .pin-panel.show {
+      display: grid;
+    }
+
+    .pin-instruction {
+      margin: 0 0 0.5rem;
+      color: #4f328a;
+      font-weight: 600;
+    }
+
+    .pin-input {
+      width: 100%;
+      padding: 0.95rem 1rem;
+      border-radius: 18px;
+      border: 1px solid rgba(125,77,255,0.24);
+      font-size: 1rem;
+      outline: none;
+      background: #fbf5ff;
+    }
+
+    .pin-button {
+      border: none;
+      background: linear-gradient(135deg, var(--purple-1), var(--purple-2));
+      color: white;
+      padding: 0.95rem 1.2rem;
+      border-radius: 999px;
+      cursor: pointer;
+      font-weight: 700;
+      transition: transform 0.2s ease;
+    }
+
+    .pin-button:hover {
+      transform: translateY(-1px);
+    }
+
+    .pin-error {
+      margin: 0;
+      color: #d32f2f;
+      opacity: 0;
+      font-size: 0.95rem;
+      transition: opacity 0.2s ease;
+    }
+
+    .pin-error.visible {
+      opacity: 1;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-10px); }
+      40%, 80% { transform: translateX(10px); }
+    }
+
+    header {
+      padding: 4rem 1.5rem 2rem;
+      text-align: center;
+    }
+
+    .title {
+      font-size: clamp(2rem, 4vw, 4rem);
+      margin: 0;
+      letter-spacing: -0.04em;
+      line-height: 1.05;
+      color: var(--purple-1);
+      animation: fadeInUp 0.9s ease both;
+    }
+
+    .subtitle {
+      max-width: 760px;
+      margin: 1rem auto 0;
+      font-size: 1.05rem;
+      color: #5a4688;
+      opacity: 0.95;
+      animation: fadeIn 1.2s ease both;
+    }
+
+    .hero-card {
+      margin: 2rem auto 0;
+      max-width: 980px;
+      padding: 1.2rem;
+      border-radius: 30px;
+      background: rgba(255,255,255,0.95);
+      box-shadow: 0 30px 90px rgba(109,75,255,0.14);
+      border: 1px solid rgba(109,75,255,0.14);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-card::before {
+      content: '';
+      position: absolute;
+      width: 260px;
+      height: 260px;
+      border-radius: 50%;
+      top: -90px;
+      right: -90px;
+      background: rgba(141,86,255,0.16);
+      filter: blur(12px);
+    }
+
+    .hero-grid {
+      display: grid;
+      gap: 1.5rem;
+      grid-template-columns: minmax(0, 1fr) 320px;
+      align-items: center;
+    }
+
+    .hero-text {
+      padding-right: 1rem;
+    }
+
+    .hero-text p {
+      margin: 1.2rem 0 0;
+      font-size: 1rem;
+      line-height: 1.75;
+    }
+
+    .hero-actions {
+      margin-top: 1.8rem;
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    /* Interactive envelope button */
+    .envelope-btn {
+      display: inline-block;
+      background: transparent;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      position: relative;
+      z-index: 22000;
+    }
+
+    .envelope {
+      width: 140px;
+      height: 96px;
+      position: relative;
+      perspective: 800px;
+      pointer-events: auto !important;
+      z-index: 22010;
+    }
+
+    .envelope__body {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, #fff 0%, #fbf7ff 100%);
+      border-radius: 10px;
+      border: 1px solid rgba(141,86,255,0.12);
+      box-shadow: 0 18px 40px rgba(109,75,255,0.08);
+      z-index: 1;
+      overflow: hidden;
+    }
+
+    .envelope__flap {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      height: 56%;
+      background: linear-gradient(180deg, var(--purple-2), var(--purple-3));
+      transform-origin: top center;
+      transform: rotateX(0deg);
+      border-bottom-left-radius: 8px;
+      border-bottom-right-radius: 8px;
+      transition: transform 0.65s cubic-bezier(.2,.9,.3,1);
+      z-index: 4;
+      display: grid;
+      place-items: center;
+      color: white;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      font-size: 0.95rem;
+      text-transform: uppercase;
+      background: linear-gradient(180deg, #7a55ff, #a58bff);
+    }
+
+    /* Typewriter styling */
+    .typewriter { white-space: pre-wrap; font-size: 1.05rem; color: #33224e; }
+    .typewriter .cursor { display:inline-block; width:10px; margin-left:6px; background: var(--purple-1); height: 1.08em; vertical-align: bottom; animation: blink 900ms steps(2, start) infinite; }
+    @keyframes blink { 50% { opacity: 0 } }
+
+    .envelope__letter {
+      position: absolute;
+      left: 8px;
+      right: 8px;
+      top: 36%;
+      bottom: 8px;
+      background: linear-gradient(180deg,#fff,#fffafc);
+      border-radius: 8px;
+      padding: 12px 14px;
+      box-shadow: 0 12px 28px rgba(53,21,104,0.08);
+      transform: translateY(18px) scale(0.995);
+      opacity: 0;
+      transition: transform 0.5s cubic-bezier(.2,.9,.3,1), opacity 0.45s ease;
+      z-index: 2;
+      color: #39285b;
+      font-size: 0.95rem;
+      line-height: 1.5;
+    }
+
+    .envelope.open .envelope__flap {
+      transform: rotateX(-180deg);
+    }
+
+    .envelope.open .envelope__letter {
+      transform: translateY(0) scale(1);
+      opacity: 1;
+    }
+
+    /* Fullscreen modal for the opened letter (centered, large, readable) */
+    #envelope-modal {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background: rgba(22,8,34,0.52);
+      z-index: 10050;
+      padding: 2rem;
+      animation: modalFade 240ms ease;
+    }
+
+    @keyframes modalFade {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .envelope-modal-content {
+      width: min(720px, 92%);
+      max-height: 78vh;
+      overflow: auto;
+      background: linear-gradient(180deg,#fff,#fffafc);
+      border-radius: 14px;
+      padding: 18px 20px;
+      box-shadow: 0 22px 80px rgba(36,16,84,0.5);
+      color: #3a2754;
+      font-size: 1.02rem;
+      line-height: 1.6;
+      transform: translateY(6px) scale(0.99);
+      animation: modalPop 300ms cubic-bezier(.2,.9,.3,1) forwards;
+    }
+
+    @keyframes modalPop {
+      to { transform: translateY(0) scale(1); }
+    }
+
+    .envelope-modal-close {
+      position: absolute;
+      top: 18px;
+      right: 18px;
+      background: transparent;
+      border: none;
+      color: #5a3f9a;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 8px 12px;
+      border-radius: 8px;
+      transition: background 0.15s ease;
+    }
+
+    .envelope-modal-close:hover { background: rgba(141,86,255,0.08); }
+
+    /* Clone/zoom animation for a prominent center-opening effect */
+    .envelope-clone {
+      position: fixed !important;
+      left: 50% !important;
+      top: 50% !important;
+      transform: translate(-50%, -50%) scale(1) !important;
+      width: 360px !important;
+      height: 240px !important;
+      z-index: 11000 !important;
+      transition: transform 520ms cubic-bezier(.2,.9,.3,1), opacity 180ms ease !important;
+      pointer-events: auto !important;
+    }
+
+    .envelope-clone--zoom { transform: translate(-50%, -50%) scale(1.4) !important; }
+
+    .envelope-clone .envelope__flap { transition: transform 520ms cubic-bezier(.2,.9,.3,1) !important; }
+
+    .envelope-clone .envelope__letter {
+      font-size: 1.02rem;
+      padding: 14px 16px;
+      line-height: 1.7;
+      max-height: 68vh;
+      overflow: auto;
+    }
+
+    /* Dark screen with candle */
+    #dark-screen {
+      position: fixed;
+      inset: 0;
+      background: #000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 12000;
+      color: white;
+    }
+
+    .candle-wrapper {
+      display: grid;
+      place-items: center;
+      gap: 18px;
+      text-align: center;
+    }
+
+    .instrument-panel {
+      margin-top: 12px;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255,255,255,0.03);
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.06);
+    }
+
+    .instrument-panel select {
+      padding: 6px 8px;
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.08);
+      background: rgba(0,0,0,0.12);
+      color: #fff;
+    }
+
+    .candle-svg { width: 160px; height: 260px; cursor: pointer; }
+
+    .flame {
+      transform-origin: 50% 90%;
+      animation: flameFlicker 900ms infinite;
+    }
+
+    @keyframes flameFlicker {
+      0% { transform: translateY(0) scaleY(1); opacity: 1; }
+      50% { transform: translateY(-6px) scaleY(0.98); opacity: 0.92; }
+      100% { transform: translateY(0) scaleY(1); opacity: 1; }
+    }
+
+    .confetti {
+      position: fixed;
+      width: 10px;
+      height: 14px;
+      opacity: 0.95;
+      z-index: 12500;
+      pointer-events: none;
+      will-change: transform, opacity;
+    }
+
+    @keyframes confettiFall {
+      0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(720px) rotate(720deg); opacity: 0; }
+    }
+
+    .btn-primary {
+      border: none;
+      background: linear-gradient(135deg, var(--purple-1), var(--purple-2));
+      color: white;
+      padding: 0.95rem 1.8rem;
+      border-radius: 999px;
+      cursor: pointer;
+      font-weight: 700;
+      box-shadow: 0 18px 40px rgba(109,75,255,0.22);
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 24px 50px rgba(109,75,255,0.28);
+    }
+
+    .hero-image {
+      border-radius: 20px;
+      overflow: hidden;
+      min-height: 320px;
+      background: linear-gradient(180deg, #eaeeff 0%, #f7efff 100%);
+      display: grid;
+      place-items: center;
+      position: relative;
+      animation: float 6s ease-in-out infinite;
+    }
+
+    .hero-image::after {
+      content: '✨';
+      position: absolute;
+      top: 18px;
+      left: 18px;
+      font-size: 2rem;
+      opacity: 0.52;
+    }
+
+    .hero-image img {
+      width: 100%;
+      height: auto;
+      filter: saturate(1.05);
+    }
+
+    .section {
+      padding: 3rem 1.5rem;
+      max-width: 1160px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .section h2 {
+      margin: 0 0 1.6rem;
+      font-size: clamp(1.75rem, 3vw, 2.4rem);
+      color: var(--purple-1);
+      text-align: center;
+    }
+
+    .cards {
+      display: grid;
+      gap: 1.5rem;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .photo-card,
+    .upload-card {
+      background: white;
+      border-radius: 26px;
+      border: 1px solid rgba(141,86,255,0.12);
+      box-shadow: 0 20px 45px rgba(109,75,255,0.08);
+      padding: 1.4rem;
+      transition: transform 0.3s ease, border-color 0.3s ease;
+    }
+
+    .photo-card:hover,
+    .upload-card:hover {
+      transform: translateY(-5px);
+      border-color: rgba(141,86,255,0.22);
+    }
+
+    .photo-card .photo-frame {
+      width: 100%;
+      aspect-ratio: 4 / 5;
+      border-radius: 24px;
+      overflow: hidden;
+      background: linear-gradient(180deg, #ede6ff 0%, #f8f1ff 100%);
+      display: grid;
+      place-items: center;
+      position: relative;
+    }
+
+    .photo-card .photo-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .photo-card strong,
+    .upload-card strong {
+      display: block;
+      margin-top: 1rem;
+      font-size: 1.05rem;
+      color: var(--deep-violet);
+    }
+
+    .upload-card p {
+      margin: 0.7rem 0 1rem;
+      color: #6f5f99;
+      line-height: 1.6;
+    }
+
+    .upload-card input[type="file"] {
+      width: 100%;
+      padding: 0.85rem 1rem;
+      border: 1px solid rgba(141,86,255,0.24);
+      border-radius: 999px;
+      background: #f9f4ff;
+      cursor: pointer;
+    }
+
+    .message-card {
+      margin: 3rem auto 0;
+      max-width: 900px;
+      padding: 2rem;
+      border-radius: 32px;
+      background: linear-gradient(180deg, rgba(125,77,255,0.08), rgba(255,255,255,0.85));
+      border: 1px solid rgba(141,86,255,0.16);
+      box-shadow: 0 24px 65px rgba(109,75,255,0.08);
+      text-align: center;
+    }
+
+    .message-card h3 {
+      margin: 0;
+      font-size: clamp(1.8rem, 3vw, 2.4rem);
+      color: var(--purple-1);
+    }
+
+    .message-card p {
+      max-width: 760px;
+      margin: 1.3rem auto 0;
+      font-size: 1.05rem;
+      color: #4d3f79;
+      line-height: 1.8;
+    }
+
+    footer {
+      margin-top: auto;
+      padding: 2rem 1.5rem 3rem;
+      text-align: center;
+      color: #6f5f99;
+    }
+
+    .voucher-link {
+      display: inline-block;
+      margin-bottom: 0.8rem;
+      color: white;
+      background: linear-gradient(135deg, var(--purple-1), var(--purple-2));
+      padding: 0.85rem 1.25rem;
+      border-radius: 999px;
+      text-decoration: none;
+      font-weight: 700;
+      box-shadow: 0 14px 30px rgba(109,75,255,0.2);
+    }
+
+    .badge-soft {
+      display: inline-flex;
+      gap: 0.55rem;
+      align-items: center;
+      background: rgba(141,86,255,0.12);
+      color: var(--purple-1);
+      border-radius: 999px;
+      padding: 0.7rem 1rem;
+      font-weight: 600;
+      margin-top: 1rem;
+    }
+
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-12px); }
+    }
+
+    @media (max-width: 960px) {
+      .hero-grid { grid-template-columns: 1fr; }
+      .photo-card, .upload-card { width: 100%; }
+      .cards { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 600px) {
+      body { font-size: 15px; }
+
+      .letter-overlay {
+        padding: 1rem;
+        align-items: center;
+      }
+
+      .letter-card {
+        width: 100%;
+        max-height: calc(100dvh - 2rem);
+        overflow-y: auto;
+        padding: 1.35rem 1.1rem;
+        border-radius: 22px;
+      }
+
+      .letter-head { margin-bottom: 1rem; }
+      .letter-head h2 { font-size: 1.65rem; }
+      .letter-body { font-size: 0.95rem; line-height: 1.55; margin-bottom: 1.2rem; }
+      .pin-input, .pin-button { font-size: 16px; }
+
+      header {
+        padding: 1.35rem 1rem 1.2rem;
+      }
+
+      header .pin-button {
+        margin: 0 0 0.8rem !important;
+        width: 100%;
+      }
+
+      .title {
+        font-size: clamp(2rem, 12vw, 2.8rem);
+      }
+
+      .hero-card {
+        margin: 0.75rem;
+        padding: 0.85rem;
+        border-radius: 22px;
+      }
+
+      .hero-grid { gap: 1rem; }
+      .hero-text { padding-right: 0; }
+      .hero-text h2 { font-size: 1.25rem; }
+      .hero-text p { line-height: 1.55; }
+      .hero-actions { justify-content: center; margin-top: 1.2rem; }
+      .hero-image {
+        min-height: 0;
+        max-height: 250px;
+      }
+
+      .section {
+        padding: 1.5rem 0.75rem;
+      }
+
+      .cards { gap: 1rem; }
+      .photo-card { padding: 0.85rem; border-radius: 20px; }
+
+      .envelope-clone {
+        width: calc(100vw - 24px) !important;
+        max-width: 360px;
+        height: 240px !important;
+      }
+
+      .envelope-clone--zoom {
+        transform: translate(-50%, -50%) scale(1) !important;
+      }
+
+      .envelope-clone .envelope__letter {
+        max-height: 155px;
+        font-size: 0.95rem;
+        line-height: 1.55;
+      }
+
+      .envelope-modal-close {
+        top: 8px;
+        right: 8px;
+        background: rgba(255,255,255,0.92);
+      }
+
+      .candle-svg {
+        width: min(140px, 42vw);
+        height: auto;
+      }
+
+      .instrument-panel {
+        max-width: calc(100vw - 2rem);
+        flex-wrap: wrap;
+      }
+
+      footer {
+        padding: 1.5rem 1rem 2rem;
+      }
+    }
+
+    @media (max-width: 360px) {
+      .letter-card { padding: 1.1rem 0.9rem; }
+      .letter-head h2 { font-size: 1.45rem; }
+      .letter-body { font-size: 0.9rem; }
+      .pin-instruction { font-size: 0.88rem; }
+      .hero-card { margin: 0.5rem; }
+    }
+  </style>
+</head>
+<body class="locked">
+  <div class="letter-overlay" id="letter-overlay">
+    <div class="letter-card" id="letter-card">
+      <div class="letter-head">
+        <h2>Masukkan PIN</h2>
+      </div>
+          <div class="letter-body">
+            <p>Selamat ulang tahun! Sebelum masuk ke halaman utama, silahkan masukan pin <strong>ddmmyy</strong>.</p>
+            <p>Masukkan PIN yang benar. Setelah 3 percobaan salah, akses akan diblokir.</p>
+          </div>
+      <div class="pin-panel show" id="pin-panel">
+        <p class="pin-instruction">Masukkan tanggal ulang tahun (format: ddmmyy)</p>
+        <input type="password" id="pin-input" class="pin-input" maxlength="6" inputmode="numeric" placeholder="ddmmyy" />
+        <button id="pin-submit" class="pin-button" onclick="checkPin()">Masuk</button>
+        <p class="pin-error" id="pin-error">PIN salah. Coba lagi.</p>
+      </div>
+    </div>
+  </div>
+  <div class="page-wrap">
+    <header>
+      <h1 class="title">Happy Birthday</h1>
+    </header>
+
+    <main>
+      <section class="hero-card">
+        <div class="hero-grid">
+          <div class="hero-text">
+            <h2 style="margin:0; color: #4a2d9e;">Please read this first</h2>
+            <p>bukan kado yang mahal, tapi i bikin nya sepenuh hati. Buka ini!</p>
+            <div class="hero-actions">
+              <button id="envelope-btn" class="envelope-btn" aria-expanded="false" aria-controls="envelope-letter">
+                <div class="envelope" id="envelope">
+                  <div class="envelope__flap">Open Letter</div>
+                  <div class="envelope__body"></div>
+                  <div class="envelope__letter" id="envelope-letter" role="region" aria-live="polite">
+                    <div class="typewriter" id="type-target"></div>
+                  </div>
+                </div>
+              </button>
+            </div>
+          </div>
+          <div class="hero-image">
+            <img src="nfs.png" alt="Hero Image">
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="photos-section">
+        <div class="cards">
+          <div class="photo-card">
+            <div class="photo-frame">
+              <img id="photo1" src="ica.png" alt="">
+            </div>
+          </div>
+
+          <div class="photo-card">
+            <div class="photo-frame">
+              <img id="photo2" src="ica2.png" alt="">
+            </div>
+          </div>
+
+          <div class="photo-card">
+            <div class="photo-frame">
+              <img id="photo3" src="ica3.png" alt="">
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- message section removed as requested -->
+    </main>
+
+    <footer>
+      <a class="voucher-link" href="./voucher.html">Apa ya ini?</a>
+      <p>Aul ini yang buat.</p>
+    </footer>
+  </div>
+
+  <script>
+  const CORRECT_PIN = '191206';
+  const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+  let happyTimer = null;
+  let happyPlaying = false;
+  let happyHasPlayed = false;
+  let currentInstrument = 'triangle';
+  let pinAttempts = 0;
+  const MAX_PIN_ATTEMPTS = 3;
+  // focus trap state
+  let _focusTrapHandler = null;
+  let _focusableElements = [];
+
+    const showMessage = () => {
+      const card = document.getElementById('message-card');
+      card.style.transform = 'scale(1.02)';
+      card.style.boxShadow = '0 30px 80px rgba(109,75,255,0.2)';
+      setTimeout(() => {
+        card.style.transform = 'scale(1)';
+        card.style.boxShadow = '0 24px 65px rgba(109,75,255,0.08)';
+      }, 500);
+    };
+
+    function showPinPanel() {
+      // kept for backwards compatibility; delegate to enterPinMode
+      enterPinMode();
+    }
+
+    function enterPinMode() {
+      const panel = document.getElementById('pin-panel');
+      const input = document.getElementById('pin-input');
+      if (panel) panel.classList.add('show');
+      if (input) input.focus();
+      // make the main page non-interactive while entering PIN
+      const page = document.querySelector('.page-wrap');
+      const overlay = document.getElementById('letter-overlay');
+      // add a strong lock on body so nothing outside the overlay can be interacted with
+      document.body.classList.add('locked');
+      if (page) {
+        page.classList.add('disabled');
+        page.style.pointerEvents = 'none';
+        page.style.userSelect = 'none';
+        page.style.display = 'none'; /* hide main page completely */
+        page.setAttribute('aria-hidden', 'true');
+        try { page.inert = true; } catch (e) {}
+      }
+      // ensure overlay catches all pointer events
+      if (overlay) overlay.style.pointerEvents = 'auto';
+      // activate focus trap inside the letter card
+      const card = document.getElementById('letter-card');
+      if (card) trapFocus(card);
+    }
+
+    function checkPin() {
+      const value = document.getElementById('pin-input').value.trim();
+      const error = document.getElementById('pin-error');
+      const card = document.getElementById('letter-card');
+      if (value === CORRECT_PIN) {
+        error.classList.remove('visible');
+        card.classList.remove('shake');
+        const overlay = document.getElementById('letter-overlay');
+        overlay.classList.add('hide');
+        setTimeout(() => {
+          overlay.style.display = 'none';
+          // show dark-screen candle moment first
+          showDarkScreen();
+        }, 400);
+        // reset attempts on success
+        pinAttempts = 0;
+      } else {
+        pinAttempts += 1;
+        if (pinAttempts >= MAX_PIN_ATTEMPTS) {
+          error.textContent = 'Terlalu banyak percobaan. Akses diblokir.';
+          error.classList.add('visible');
+          card.classList.add('shake');
+          // disable input and submit
+          const input = document.getElementById('pin-input');
+          const submit = document.getElementById('pin-submit');
+          if (input) input.disabled = true;
+          if (submit) submit.disabled = true;
+          // keep page disabled while blocked
+          const page = document.querySelector('.page-wrap');
+          const overlay = document.getElementById('letter-overlay');
+          if (page) {
+            page.classList.add('disabled');
+            page.style.pointerEvents = 'none';
+            page.style.display = 'none';
+            page.setAttribute('aria-hidden', 'true');
+            try { page.inert = true; } catch (e) {}
+          }
+          if (overlay) overlay.style.pointerEvents = 'auto';
+          // keep focus trapped (don't release)
+          // optionally, keep music playing or stop — keep playing per requirement
+        } else {
+          error.textContent = 'PIN salah. Coba lagi.';
+          error.classList.add('visible');
+          card.classList.add('shake');
+          setTimeout(() => card.classList.remove('shake'), 360);
+        }
+      }
+    }
+
+    function showDarkScreen() {
+      // create or show dark-screen overlay with a candle
+      let ds = document.getElementById('dark-screen');
+      if (!ds) {
+        ds = document.createElement('div');
+        ds.id = 'dark-screen';
+        ds.innerHTML = `
+          <div class="candle-wrapper">
+            <svg class="candle-svg" viewBox="0 0 120 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="lilin menyala">
+              <defs>
+                <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+                  <feGaussianBlur stdDeviation="3.5" result="coloredBlur"/>
+                  <feMerge>
+                    <feMergeNode in="coloredBlur"/>
+                    <feMergeNode in="SourceGraphic"/>
+                  </feMerge>
+                </filter>
+              </defs>
+              <!-- flame -->
+              <g class="flame" filter="url(#glow)">
+                <path id="flame-path" d="M60 10 C72 26 72 46 60 62 C48 46 48 26 60 10 Z" fill="#ffd166" />
+                <path d="M60 20 C68 32 68 46 60 56 C52 46 52 32 60 20 Z" fill="#ff6b6b" opacity="0.9" />
+              </g>
+              <!-- wick -->
+              <rect x="58.5" y="64" width="3" height="8" fill="#2b2b2b" />
+              <!-- candle body -->
+              <rect x="36" y="72" rx="6" ry="6" width="48" height="96" fill="#fff7ee" stroke="#e6d8c6" />
+              <!-- wax drips -->
+              <path d="M46 84 C50 92 58 84 64 92 C70 100 78 88 86 96" fill="none" stroke="#f6e6d5" stroke-width="3" stroke-linecap="round" />
+            </svg>
+            <div style="max-width:760px; color:#ddd; font-size:1rem;">Klik lilin untuk memadamkan</div>
+          </div>
+        `;
+        document.body.appendChild(ds);
+
+        // attach click handler to candle SVG
+        ds.querySelector('.candle-svg').addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          extinguishCandle(ds);
+        });
+      }
+      ds.style.display = 'grid';
+      // keep main page hidden until candle is extinguished
+      const page = document.querySelector('.page-wrap');
+      if (page) {
+        page.style.display = 'none';
+        page.setAttribute('aria-hidden', 'true');
+      }
+    }
+
+    function extinguishCandle(ds) {
+      if (!ds) return;
+      const flame = ds.querySelector('#flame-path');
+      if (flame) {
+        // animate flame fade and shrink
+        flame.animate([
+          { transform: 'translateY(0) scaleY(1)', opacity: 1 },
+          { transform: 'translateY(-14px) scaleY(0.2)', opacity: 0 }
+        ], { duration: 520, easing: 'ease-out', fill: 'forwards' });
+      }
+      // also fade out the flame group
+      const flameGroup = ds.querySelector('.flame');
+      if (flameGroup) flameGroup.style.transition = 'opacity 520ms ease-out';
+      if (flameGroup) flameGroup.style.opacity = '0';
+
+      // sound effect for extinguish
+      playPopSound();
+      // after flame out, trigger confetti and restore page
+      setTimeout(() => {
+        // play whoosh as confetti launches
+        playWhooshSound(1200);
+        createConfetti();
+        // hide dark screen
+        ds.style.display = 'none';
+        // restore main page and unlock
+        const page = document.querySelector('.page-wrap');
+        if (page) {
+          page.style.display = '';
+          page.style.pointerEvents = '';
+          page.style.userSelect = '';
+          page.removeAttribute('aria-hidden');
+          page.classList.remove('disabled');
+          try { page.inert = false; } catch (e) {}
+        }
+        // release focus trap
+        releaseFocus();
+        document.body.classList.remove('locked');
+      }, 620);
+    }
+
+    function createConfetti() {
+      const colors = ['#FF7A7A','#FFD166','#9AE6B4','#84D2FF','#C7B7FF','#FF9AD1'];
+      const count = 36;
+      for (let i = 0; i < count; i++) {
+        const node = document.createElement('div');
+        node.className = 'confetti';
+        const w = 8 + Math.random() * 12;
+        node.style.width = w + 'px';
+        node.style.height = (w * 1.2) + 'px';
+        node.style.background = colors[Math.floor(Math.random() * colors.length)];
+        node.style.left = (50 + (Math.random() - 0.5) * 10) + '%';
+        node.style.top = '30%';
+        const angle = (Math.random() - 0.5) * 2 * Math.PI;
+        const distance = 160 + Math.random() * 240;
+        const tx = Math.cos(angle) * distance;
+        const ty = Math.sin(angle) * distance + 120 + Math.random() * 80;
+        const rot = (Math.random() * 720) + 'deg';
+        node.style.transform = 'translate(0,0) rotate(0deg)';
+        node.style.opacity = '1';
+        node.style.borderRadius = (Math.random() > 0.6 ? '2px' : '50%');
+        document.body.appendChild(node);
+        // animate
+        node.animate([
+          { transform: 'translate(0,0) rotate(0deg)', opacity: 1 },
+          { transform: `translate(${tx}px, ${ty}px) rotate(${rot})`, opacity: 0 }
+        ], { duration: 1200 + Math.random() * 800, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'forwards' });
+        // remove after animation
+        setTimeout(() => node.remove(), 2200 + Math.random() * 600);
+      }
+    }
+
+    function trapFocus(container) {
+      releaseFocus();
+      const selector = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+      _focusableElements = Array.from(container.querySelectorAll(selector)).filter(el => el.offsetParent !== null);
+      if (_focusableElements.length === 0) return;
+      const first = _focusableElements[0];
+      const last = _focusableElements[_focusableElements.length - 1];
+      _focusTrapHandler = function(e) {
+        if (e.key !== 'Tab') return;
+        if (_focusableElements.length === 0) {
+          e.preventDefault();
+          return;
+        }
+        if (e.shiftKey) {
+          if (document.activeElement === first || document.activeElement === container) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else {
+          if (document.activeElement === last) {
+            e.preventDefault();
+            first.focus();
+          }
+        }
+      };
+      document.addEventListener('keydown', _focusTrapHandler, true);
+      // ensure some focus inside
+      setTimeout(() => {
+        const active = document.activeElement;
+        if (!container.contains(active)) first.focus();
+      }, 0);
+    }
+
+    function releaseFocus() {
+      if (_focusTrapHandler) {
+        document.removeEventListener('keydown', _focusTrapHandler, true);
+        _focusTrapHandler = null;
+        _focusableElements = [];
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const input = document.getElementById('pin-input');
+      const overlay = document.getElementById('letter-overlay');
+      const page = document.querySelector('.page-wrap');
+      if (sessionStorage.getItem('birthdayUnlocked') === '1') {
+        if (overlay) overlay.remove();
+        document.body.classList.remove('locked');
+        if (page) {
+          page.style.display = '';
+          page.classList.remove('disabled');
+        }
+      } else if (input) {
+        input.addEventListener('keydown', (event) => {
+          if (event.key === 'Enter') checkPin();
+        });
+        input.addEventListener('focus', enterPinMode);
+        input.addEventListener('click', enterPinMode);
+      }
+
+      // envelope open/close handler
+      const envelopeBtn = document.getElementById('envelope-btn');
+      const envelope = document.getElementById('envelope');
+      if (envelopeBtn && envelope) {
+        // ensure clicks on the visual envelope element are handled (some browsers prefer inner element targets)
+        envelope.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          // forward to button handler
+          envelopeBtn.click();
+        });
+        envelopeBtn.addEventListener('click', (e) => {
+          // prevent interaction when page locked
+          if (document.body.classList.contains('locked')) return;
+
+          // If already a clone open, remove it (close)
+          const existing = document.querySelector('.envelope-clone');
+          if (existing) {
+            existing.remove();
+            envelope.classList.remove('open');
+            envelopeBtn.setAttribute('aria-expanded', 'false');
+            return;
+          }
+
+          // create a cloned envelope element centered on the viewport
+            const clone = envelope.cloneNode(true);
+          clone.classList.add('envelope-clone');
+          // ensure flap and letter in clone can be found
+          const flap = clone.querySelector('.envelope__flap');
+          const letter = clone.querySelector('.envelope__letter');
+
+          // append to body so it's on top
+          document.body.appendChild(clone);
+
+          // quick visual feedback on original envelope to confirm click
+          envelope.style.transform = 'scale(0.98)';
+          setTimeout(() => envelope.style.transform = '', 160);
+
+          // small delay to allow layout, then zoom to center
+          requestAnimationFrame(() => {
+            // trigger zoom class
+            clone.classList.add('envelope-clone--zoom');
+          });
+
+          // after zoom completes, open the flap and reveal the letter
+          const zoomDuration = 680;
+          setTimeout(() => {
+            if (flap) flap.style.transform = 'rotateX(-180deg)';
+            // reveal letter inside clone and start typewriter effect
+            if (letter) {
+              // ensure there's a typewriter target inside
+              let typeEl = letter.querySelector('.typewriter');
+              if (!typeEl) {
+                typeEl = document.createElement('div');
+                typeEl.className = 'typewriter';
+                letter.appendChild(typeEl);
+              }
+              typeEl.textContent = '';
+              letter.style.opacity = '1';
+              letter.style.transform = 'translateY(0) scale(1)';
+              const template = document.getElementById('letter-template');
+              const fullText = template ? template.textContent.trim() : '';
+              startTyping(typeEl, fullText, 70);
+            }
+
+            // add a close button inside clone for clarity
+            const closeBtn = document.createElement('button');
+            closeBtn.className = 'envelope-modal-close';
+            closeBtn.innerText = 'Tutup';
+            closeBtn.addEventListener('click', () => {
+              cancelTyping();
+              clone.remove();
+              envelope.classList.remove('open');
+              envelopeBtn.setAttribute('aria-expanded', 'false');
+            });
+            clone.appendChild(closeBtn);
+
+            // close on click outside letter area
+            clone.addEventListener('click', (ev) => {
+              if (ev.target === clone) {
+                cancelTyping();
+                clone.remove();
+                envelope.classList.remove('open');
+                envelopeBtn.setAttribute('aria-expanded', 'false');
+              }
+            });
+
+            // close on ESC
+            const escHandler = (ev) => { if (ev.key === 'Escape') { cancelTyping(); clone.remove(); document.removeEventListener('keydown', escHandler); } };
+            document.addEventListener('keydown', escHandler);
+
+            // focus close button for accessibility
+            setTimeout(() => closeBtn.focus(), 80);
+            // close on any click anywhere (ignore the original opening click by adding a small delay)
+            setTimeout(() => {
+              const anyClickHandler = (ev) => {
+                // remove clone and cleanup handlers
+                cancelTyping();
+                clone.remove();
+                document.removeEventListener('click', anyClickHandler, true);
+                document.removeEventListener('keydown', escHandler);
+              };
+              document.addEventListener('click', anyClickHandler, true);
+            }, 220);
+          }, zoomDuration);
+        });
+      }
+    });
+
+    function playHappyBirthday() {
+      if (audioContext.state === 'suspended') {
+        audioContext.resume();
+      }
+
+      if (happyPlaying || happyHasPlayed) return;
+      happyPlaying = true;
+      happyHasPlayed = true;
+
+      const frequencies = {
+        G4: 392.0,
+        A4: 440.0,
+        B4: 493.9,
+        C5: 523.3,
+        D5: 587.3,
+        E5: 659.3,
+        F5: 698.5,
+        G5: 784.0
+      };
+
+      const melody = [
+        ['G4', 0.35], ['G4', 0.35], ['A4', 0.7], ['G4', 0.7], ['C5', 0.7], ['B4', 1.4],
+        ['G4', 0.35], ['G4', 0.35], ['A4', 0.7], ['G4', 0.7], ['D5', 0.7], ['C5', 1.4],
+        ['G4', 0.35], ['G4', 0.35], ['G5', 0.7], ['E5', 0.7], ['C5', 0.7], ['B4', 0.7], ['A4', 1.4],
+        ['F5', 0.35], ['F5', 0.35], ['E5', 0.7], ['C5', 0.7], ['D5', 0.7], ['C5', 1.4]
+      ];
+
+      function playSequence(offset = 0) {
+        let t = audioContext.currentTime + 0.05 + offset;
+        melody.forEach(([note, duration]) => {
+          const f = frequencies[note];
+          if (f) playTone(f, t, duration * 0.9);
+          t += duration;
+        });
+      }
+
+      playSequence();
+      const total = melody.reduce((s, [, d]) => s + d, 0);
+      playSequence(total + 0.25);
+      happyTimer = setTimeout(() => {
+        happyPlaying = false;
+        happyTimer = null;
+        if (audioContext && audioContext.state !== 'suspended') {
+          audioContext.suspend();
+        }
+      }, (total * 2 + 0.5) * 1000);
+    }
+
+    function playTone(frequency, startTime, duration) {
+      const oscillator = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+      oscillator.type = currentInstrument || 'triangle';
+      oscillator.frequency.setValueAtTime(frequency, startTime);
+      gain.gain.setValueAtTime(0.0001, startTime);
+      gain.gain.exponentialRampToValueAtTime(0.12, startTime + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+      oscillator.connect(gain);
+      gain.connect(audioContext.destination);
+      oscillator.start(startTime);
+      oscillator.stop(startTime + duration + 0.05);
+    }
+
+    function setInstrument(type) {
+      currentInstrument = type;
+      const sel = document.getElementById('instrument-select');
+      if (sel) sel.value = type;
+      // update any UI label if needed
+    }
+
+    // small 'pop' sound for candle extinguish
+    function playPopSound() {
+      try {
+        if (audioContext.state === 'suspended') audioContext.resume();
+        const now = audioContext.currentTime;
+        const osc = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(900, now);
+        osc.frequency.exponentialRampToValueAtTime(220, now + 0.12);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(0.32, now + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+        osc.connect(gain);
+        gain.connect(audioContext.destination);
+        osc.start(now);
+        osc.stop(now + 0.26);
+      } catch (e) { /* ignore on audio failures */ }
+    }
+
+    // a soft whoosh using filtered noise for confetti launch
+    function playWhooshSound(duration = 1100) {
+      try {
+        if (audioContext.state === 'suspended') audioContext.resume();
+        const now = audioContext.currentTime;
+        const bufferSize = Math.floor(audioContext.sampleRate * (duration / 1000));
+        const buffer = audioContext.createBuffer(1, bufferSize, audioContext.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+        const src = audioContext.createBufferSource();
+        src.buffer = buffer;
+        const filter = audioContext.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(300, now);
+        filter.frequency.exponentialRampToValueAtTime(2200, now + duration / 1000);
+        const gain = audioContext.createGain();
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(0.28, now + 0.06);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration / 1000);
+        src.connect(filter);
+        filter.connect(gain);
+        gain.connect(audioContext.destination);
+        src.start(now);
+      } catch (e) { /* ignore */ }
+    }
+
+    // Typewriter: character-by-character reveal with blinking cursor
+    let _typingTimer = null;
+    function startTyping(container, text, speed = 28) {
+      cancelTyping();
+      if (!container) return;
+      container.textContent = '';
+      const cursor = document.createElement('span');
+      cursor.className = 'cursor';
+      cursor.textContent = ' ';
+      container.appendChild(cursor);
+      let i = 0;
+      _typingTimer = setInterval(() => {
+        const ch = text.charAt(i);
+        if (ch === '\n') {
+          container.insertBefore(document.createTextNode('\n'), cursor);
+        } else {
+          container.insertBefore(document.createTextNode(ch), cursor);
+        }
+        i++;
+        if (i >= text.length) {
+          cancelTyping();
+        }
+      }, speed);
+    }
+
+    function cancelTyping() {
+      if (_typingTimer) {
+        clearInterval(_typingTimer);
+        _typingTimer = null;
+      }
+      document.querySelectorAll('.typewriter .cursor').forEach(c => c.remove());
+    }
+
+    function previewImage(event, targetId) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = document.getElementById(targetId);
+        if (img) img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    }
+  </script>
+  <script id="letter-template" type="text/plain">
+hari ini hari u. a day to celebrate you, to remind you how worthy and amazing you are
+
+semoga tahun ini kasih u hal-hal yang bikin u bangga sama diri u sendiri. may it bring you peace, wins, and all the good things you deserve. semoga u makin nemu versi terbaik dari u
+
+i seneng  bisa kenal u. i see how hard you’ve been trying and i’m so proud of you
+
+enjoy your day to the fullest ya. love u always
+  </script>
+</body>
+</html>
